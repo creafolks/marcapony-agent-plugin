@@ -33,6 +33,7 @@ If the request does not say which page a new section goes on or what it should c
 ## 3. Read the guide and the capabilities once per session
 
 - `get_custom_code_guide` before writing, with kind `section`, or kind `layout` for a navbar or footer. It covers the rendering model, the wrapper spacing contract, every input type, actions and form submission, product, post and collection bindings, the theme tokens, the platform hooks and worked examples. Clients that read MCP resources can use `marcapony://custom-code/authoring-guide` instead.
+- When this skill came from the Marcapony connector itself (as an MCP skill), it brings the same guide as files next to this one: `references/section-guide.md` and `references/layout-guide.md`. Read the one you need there instead of calling `get_custom_code_guide`; it is the text the tool would return.
 - `list_custom_code_capabilities` when the section needs motion, scroll effects or 3D. It lists the platform hooks (`useSiteScroll`, `useHostLibrary`, `useGsap`), whether the connected site's website version can render each, and ready-made snippets you can start from.
 
 ## 4. Animation, scroll and 3D

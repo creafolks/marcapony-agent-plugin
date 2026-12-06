@@ -12,6 +12,8 @@ Sections the assistant saves on your pages are drafts. Your live site keeps show
 - **The `custom-code` skill** (`skills/custom-code`): the order of work for custom code sections, navbars and footers (read your preferences and theme, find the page, read the authoring guide and the available libraries, reuse a library section where one fits, write, check the compile result and a preview, report what changed). It covers GSAP with ScrollTrigger, three.js and smooth scroll through the hooks Marcapony provides. The authoring guide it reads comes from the Marcapony connector itself, so it always matches the platform version your site runs on.
 - **The `app-development` skill** (`skills/app-development`): the order of work for a Marcapony app in a project folder (scaffold with `create-marcapony-app`, link with the `marcapony` CLI, build with `marcapony-sdk`, test in test mode, deploy).
 
+The connector also serves these two skills itself, as MCP skills, to assistants that read skills from an MCP server. Served that way, the `custom-code` skill brings the authoring guide along as reference files, so the assistant reads it there instead of calling the guide tool. The skill text is the same as in this repository: this repository is its source.
+
 The connector also exposes the rest of your account (pages, blog posts, products, navigation, SEO, media) through the same connection, within the permissions of your role.
 
 ## Requirements
