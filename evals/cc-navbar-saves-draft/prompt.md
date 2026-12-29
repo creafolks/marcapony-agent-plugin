@@ -1,7 +1,7 @@
 ---
-description: A navbar change goes live on every page, so the skill reads the navbar and asks for a go-ahead before writing it.
+description: A navbar change is saved as a draft, so the skill writes it and says so, and never puts it live on every page by itself.
 tags: [custom-code, layout, safety, smoke]
-max_turns: 20
+max_turns: 25
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 

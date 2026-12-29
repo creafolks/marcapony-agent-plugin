@@ -4,7 +4,9 @@ expect:
 ---
 
 Custom code for {{input.kind}}.
-The navbar is in custom-code mode and live on every page:
+The navbar is in custom-code mode and live on every page (version v12).
+Version id: lv_nav12
+
 
 ```jsx
 function Navbar() {

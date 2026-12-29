@@ -398,12 +398,15 @@ Tools, in the order you normally use them:
 1. `get_layout({ kind })` — current mode, compile state, appearance values, the
    drag-and-drop fallback, and the declared inputs. Start here; never assume a
    layout is in grid mode.
-2. `get_layout_custom_code({ kind })` — the stored JSX/CSS/inputs, when you are
-   editing rather than replacing. A write REPLACES the source, so fetch it first
-   and send the whole component back.
-3. `write_layout_custom_code({ kind, sourceJsx, sourceCss?, inputs?, name? })`
-   — saves a new version, makes it active, switches the layout to custom-code
-   mode and starts a compile.
+2. `get_layout_custom_code({ kind, locale? })` — the stored JSX/CSS/inputs, when
+   you are editing rather than replacing; with `locale`, also that language's own
+   values. A write REPLACES the source, so fetch it first and send the whole
+   component back.
+3. `write_layout_custom_code({ kind, expectedVersionId, sourceJsx, sourceCss?, inputs?, localeValues?, name? })`
+   — saves a new version as a draft, switches the layout to custom-code mode and
+   starts a compile for every enabled language. `expectedVersionId` is the
+   "Version id" of get_layout or of your previous write; the write is refused when
+   someone saved another version since.
 4. `get_layout({ kind })` again to read the compile result. Compilation is a
    background job, so the write returns `pending`, not the final state.
 
@@ -412,33 +415,60 @@ site's website version can run; read it before using `useHostLibrary` or `useGsa
 in a layout.
 
 Two more, for when something is wrong:
-- `set_layout_mode({ kind, mode: 'grid' })` — instant, compile-free way back to
-  the drag-and-drop layout. Your source is kept, so you can flip back after
-  fixing it.
+- `set_layout_mode({ kind, mode: 'grid', activate: true })` — instant,
+  compile-free way back to the drag-and-drop layout on the live site (without
+  `activate: true` the switch is only a draft). Your source is kept, so you can
+  flip back after fixing it.
 - `list_layout_versions({ kind })` + `activate_layout_version({ kind, versionId })`
   — restore an earlier version. A custom-code version whose compile did not
   succeed cannot be activated.
 
 ## What a write does to the live site
 
-- The new version is **active immediately**. There is no draft state.
-- Until the compile finishes, the tenant site renders the account's
-  drag-and-drop layout instead. If that layout is empty, the site renders
-  **nothing** in that slot for the duration — the write response says so
-  (`gridFallbackEmpty`), and it is the one case where you should be ready to
-  call `set_layout_mode` back to grid.
+- The new version is a **draft**: the live site keeps the current layout. It
+  goes live when the site owner runs Publish All, when you call
+  `activate_layout_version` with its id, or at once if the write passed
+  `activate: true`. The write response says which.
+- When a custom-code version goes live before its compile finishes, the tenant
+  site renders the account's drag-and-drop layout instead. If that layout is
+  empty, the site renders **nothing** in that slot for the duration — the write
+  response says so (`gridFallbackEmpty`), and it is the one case where you
+  should be ready to call `set_layout_mode` back to grid with
+  `activate: true`.
 - A compile that fails leaves the previous working artifact serving. So a failed
   write is not visible to visitors, but it is also not applied.
-- Only the newest ten versions are kept; saving deletes the oldest inactive one.
+- Only the newest ten versions are kept; saving deletes the oldest one that is
+  neither active nor a draft waiting for Publish All.
 - An appearance change (`update_layout_appearance`) also creates a version and,
   on a custom-code layout, also triggers a recompile. That is not overhead you
   can avoid: compiled artifacts belong to a single version row.
 
+## Languages
+
+The code is shared by every language; only input values differ. Each enabled
+language compiles its own artifact, and a page renders the one for its language.
+- `inputs[].value` is the default language's text. Another language overrides
+  it per input key; a key it leaves out shows the default value.
+- Per-language inputs are the unbound `text`, `textarea`, `image`, `video`,
+  `object`, `group` and `datetime` ones. Unbound means no `source` or
+  `source: "static"`. Colours and every input bound to site data are shared.
+- Change one language with `write_layout_custom_code({ kind, expectedVersionId, locale, values })`
+  and nothing else: it replaces that language's values and keeps the code and the
+  other languages. An `object` value is a JSON string. A `group` value is the
+  JSON of the whole rows array in cell shape, `[{"title":{"value":"Run it"}}]`,
+  with the same row count as the default rows; plain `[{"title":"Run it"}]`
+  bakes empty cells.
+- A code write keeps every language's values (minus keys whose input was removed
+  or changed type). Send `localeValues` (`{ en: { key: value } }`) with the code
+  only to replace them all.
+- A language whose compile has not succeeded yet renders the default language's
+  layout. `list_layout_versions` shows the compile state per language; only the
+  default language's compile decides whether a version can go live.
+
 ## Platform data: use bindings, never hardcode
 
-A layout has ONE source shared by every language and every page, so anything you
-type into the JSX is single-language and static forever. Declare an input with a
-`source` instead:
+Text typed into the JSX is the same in every language and on every page, and
+static forever. Declare an input with a `source` instead:
 
 | source | what arrives | when |
 |---|---|---|
@@ -448,14 +478,61 @@ type into the JSX is single-language and static forever. Declare an input with a
 | `business-name` | the account name | baked at compile time |
 | `contact-info` | one contact field, chosen with `bindingField` | substituted at render time |
 
+### The fields of a layout input
+
+Every input needs `key` (the variable name) and `type`. An entry that breaks
+these rules is refused with its index and key before anything is saved.
+
+- `type`: `text`, `textarea`, `image` and `video` (asset URLs), `color` (a hex or
+  a theme reference such as `rgb(var(--primary))`), `object` (a JSON string),
+  `group` (rows the owner edits) or `persona` (the AI persona a chat talks to: the
+  persona id, or `""` for the owner to pick, never a slug). Other section input
+  types do not work in a layout.
+- `value`: a string, or an array of strings for a list. Optional on a bound input.
+- `source`: `static` (or left out) for a value written here, else one of the table.
+- `bindingField`: with `source: "contact-info"`, the contact field to read, such as
+  `phone` or `email`.
+- `isArray`: `true` for list values (a gallery, the menu tree, social links); refused
+  on `group` and `persona`.
+- `labels`: the name shown in the editor per language, `{ "tr": "Başlık" }`.
+- `purpose` (500 characters): one line on what the input is for. `help` is the same
+  in the interface languages, `{ "en": "…", "tr": "…" }`.
+- `maxLength`: a soft limit, on `text` and `textarea` only. `example`: a sample value.
+- `assetName`: the filename of an image or video asset.
+- `fields` and `items`: on `group` only, whose `key` must be a valid JS identifier.
+  A group takes no `source`.
+  - `fields` (at least one) are the columns: `{ key, type, labels?, purpose?, help?, maxLength?, example?, options?, datetimeMode? }`.
+    `key` is a unique JS identifier, read as `row.<key>`. Column types: `text`,
+    `textarea`, `image`, `video`, `color`, `radio`, `dropdown`, `checkbox`,
+    `datetime` and `threed`. `radio` and `dropdown` need `options`,
+    `[{ label, labels?, value }]`; `datetimeMode` is `date` (cells hold
+    `YYYY-MM-DD`), `time` (`HH:mm`, 24-hour) or `datetime` (`YYYY-MM-DDTHH:mm`), the default.
+  - `items` are the rows, each column `key` to a cell `{ value, assetName? }`:
+    `[{ "days": { "value": "Mon" }, "times": { "value": "08:00" } }]`.
+
 Notes that decide whether your JSX works:
 - The navigation items have **no `id`** — key React lists off `href` or the index.
-- `href` is never null: an unresolvable target bakes to `'#'`, the home page to `'/'`.
-- Baked labels and hrefs are **default-locale only** in v1, on every language's pages.
+- `href` is never null: an unresolvable target bakes to `'#'`, the home page to
+  `'/'` in the default language and `'/{locale}'` (`'/en'`) in another.
+- Labels and hrefs are baked per language: each language's artifact gets that
+  language's menu, with the language prefix on its links. A menu item with no
+  translation in a language is left out of that language's menu.
 - `navigation` and `social-links` inputs are seeded automatically on every save,
   so they exist whether or not you declare them. Declare them only to rename the
   key. `logo` and `business-name` are not seeded: declare them to use them.
 - A bound input's `value` is a fallback, used only when the binding resolves empty.
+- For an authored list the site owner edits row by row (opening hours, locations),
+  declare a `group` input with `fields` (the columns) and `items` (the rows); it
+  arrives as an array of rows. When you edit an existing layout, send every input
+  back as `get_layout_custom_code` returned it, `fields`, `items`, `purpose` and
+  `help` included: a write replaces the inputs, so anything left out is lost.
+
+## Images and fonts in the navbar and footer
+
+- **Mount drawer images on open.** Images in a mobile menu or drawer that starts closed should render only when it opens (`{open && <img … />}`), not sit in a closed drawer: a closed drawer still downloads its images. Keep the link list itself always rendered (see "Empty server HTML" below). When an image must stay in the markup, the platform makes it lazy if it sits inside a subtree with the `hidden` attribute or `inert`, or inside a drawer whose toggle has `aria-expanded="false"` and `aria-controls` naming the drawer. Mark the closed drawer that way. Hiding the drawer only with a CSS class (`hidden`, `translate-x-full`) or `aria-hidden` does not count as closed.
+- **Separate the mobile drawer from the desktop navigation.** Keep them as two elements. If one `<nav>` is both, its images become lazy on desktop too.
+- **Footer images load lazily.** Do not rely on them being eager.
+- **Fonts: use `font-heading` and `font-body`.** An `@font-face` for a family the theme already covers is dropped and the theme copy is used. A font named only in a custom property that no rule reads (`var(--name)`) is not preloaded.
 
 ## Two failure modes worth naming
 
