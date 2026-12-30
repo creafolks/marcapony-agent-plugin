@@ -2,8 +2,8 @@
   "name": "marcapony",
   "displayName": "Marcapony",
   "icon": "./icon.png",
-  "version": "0.3.1",
-  "description": "Build your Marcapony website with your AI assistant: custom code sections with animation and 3D, navbars and footers, and apps that Marcapony hosts. Page sections are saved as drafts for you to publish.",
+  "version": "0.3.2",
+  "description": "Build your Marcapony website with your AI assistant: custom code sections with animation and 3D, navbars and footers, and apps that Marcapony hosts. Site changes are saved as drafts for you to publish.",
   "author": {
     "name": "Creafolks",
     "email": "hello@marcapony.com",

@@ -1381,25 +1381,27 @@
             "description": "Which site-wide layout: the header (\"navbar\") or the \"footer\"."
           },
           "raw": {
-            "type": "boolean",
-            "description": "Include the full config JSON. Off by default because a real layout config runs to thousands of tokens; the summary already carries the mode, appearance values, compile status and grid shape."
+            "description": "Include the full config JSON. Off by default because a real layout config runs to thousands of tokens; the summary already carries the mode, appearance values, compile status and grid shape.",
+            "type": "boolean"
           }
         },
         "required": [
           "kind"
         ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
       "annotations": {
+        "title": "Get Layout",
         "readOnlyHint": true,
+        "destructiveHint": false,
         "openWorldHint": false
       }
     },
     {
       "name": "get_layout_custom_code",
       "title": "Get Layout Custom Code",
-      "description": "Read the stored JSX, CSS and inputs of a custom-code navbar or footer. Use it before editing: write_layout_custom_code REPLACES the source and any inputs you leave out, so an edit means fetching the component, changing it, and sending the whole thing back. Separate from get_layout because a layout component can be tens of KB.",
+      "description": "Read the stored JSX, CSS and inputs of a custom-code navbar or footer, and with `locale` one language's own values. Use it before editing: write_layout_custom_code REPLACES the source and any inputs you leave out, so an edit means fetching the component, changing it, and sending the whole thing back. With a pending draft it returns the draft, the version a draft write builds on, and its version id. Separate from get_layout because a layout component can be tens of KB.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1410,23 +1412,31 @@
               "footer"
             ],
             "description": "Which site-wide layout: the header (\"navbar\") or the \"footer\"."
+          },
+          "locale": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 16,
+            "description": "A non-default site language, e.g. \"en\"."
           }
         },
         "required": [
           "kind"
         ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
       "annotations": {
+        "title": "Get Layout Custom Code",
         "readOnlyHint": true,
+        "destructiveHint": false,
         "openWorldHint": false
       }
     },
     {
       "name": "write_layout_custom_code",
       "title": "Write Layout Custom Code",
-      "description": "Author or replace the navbar/footer as a compiled React component, switching that layout to custom-code mode. READ the layout authoring guide first, with get_custom_code_guide({ kind: \"layout\" }) or the marcapony://custom-code/layout-authoring-guide resource: a layout renders on every page and is server-rendered, so navigation links must be real anchors in the first render, menus must render closed on the server, responsiveness must be CSS breakpoints (there is no window or document during that render), and the component owns its own sticky/fixed behaviour. Account data (menu tree, social links, logo, business name, contact fields) comes from typed `source` bindings, never hardcoded — a layout has one source shared by every language. The new version goes live immediately, but compilation is a background job: the site keeps rendering the drag-and-drop layout until it finishes, and renders nothing there if that layout is empty. Poll get_layout for the result, and use set_layout_mode to fall back to the grid if the compile fails.",
+      "description": "Author or replace the navbar/footer as a compiled React component, switching that layout to custom-code mode. READ the layout authoring guide first, with get_custom_code_guide({ kind: \"layout\" }) or the marcapony://custom-code/layout-authoring-guide resource: a layout renders on every page and is server-rendered, so navigation links must be real anchors in the first render, menus must render closed on the server, responsiveness must be CSS breakpoints (there is no window or document during that render), and the component owns its own sticky/fixed behaviour. Account data (menu tree, social links, logo, business name, contact fields) comes from typed `source` bindings, never hardcoded. The code is shared by every language; one language's text is changed with `locale` and `values`. The new version is saved as a DRAFT and is not live: it goes live when the owner runs Publish All, or when you call activate_layout_version (or pass activate: true). Compilation is a background job; poll get_layout for the result. A live custom-code layout whose compile is still running shows the drag-and-drop layout meanwhile, and nothing if that layout is empty; set_layout_mode falls back to the grid if the compile fails. Refused when another version of this layout was saved after the one you pass in expectedVersionId; write one layout per call, not in parallel calls.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1439,108 +1449,111 @@
             "description": "Which site-wide layout: the header (\"navbar\") or the \"footer\"."
           },
           "sourceJsx": {
+            "description": "Required unless `locale` is set. React JSX for the whole navbar or footer. A single component ending with `export default ComponentName`, no imports (also globally available: useSiteScroll() for page scroll, and useHostLibrary() and useGsap() for GSAP and three.js, see the guide), no function parameters (every input is a global). Read the layout guide before writing this (get_custom_code_guide with kind \"layout\", or the marcapony://custom-code/layout-authoring-guide resource): the hard requirements are real anchors in the server-rendered markup, a closed-on-server menu, CSS-only responsiveness (no window/matchMedia during render), and your own sticky/fixed handling.",
             "type": "string",
-            "minLength": 1,
-            "description": "React JSX for the whole navbar or footer. A single component ending with `export default ComponentName`, no imports (also globally available: useSiteScroll() for page scroll, and useHostLibrary() and useGsap() for GSAP and three.js, see the guide), no function parameters (every input is a global). Read the layout guide before writing this (get_custom_code_guide with kind \"layout\", or the marcapony://custom-code/layout-authoring-guide resource): the hard requirements are real anchors in the server-rendered markup, a closed-on-server menu, CSS-only responsiveness (no window/matchMedia during render), and your own sticky/fixed handling."
+            "minLength": 1
           },
           "sourceCss": {
-            "type": "string",
-            "description": "CSS for what Tailwind cannot express (keyframes, complex selectors). Note that Tailwind class extraction only scans sourceJsx string literals, so a class that appears only here (via @apply) is never generated."
+            "description": "CSS for what Tailwind cannot express (keyframes, complex selectors). Note that Tailwind class extraction only scans sourceJsx string literals, so a class that appears only here (via @apply) is never generated.",
+            "type": "string"
           },
           "inputs": {
+            "description": "Typed inputs. Declare one for every user-facing string, colour and image: the code is shared by every language, and only input values can differ per language, so text hardcoded in JSX is single-language forever. An input also takes `value` (a string or an array of strings, optional on a bound input), `isArray`, `labels`, `purpose`, `help`, `maxLength`, `example`, `assetName`, and for a group `fields` and `items`: [{ \"key\": \"hours\", \"type\": \"group\", \"value\": \"\", \"fields\": [{ \"key\": \"days\", \"type\": \"text\" }], \"items\": [{ \"days\": { \"value\": \"Mon\" } }] }]. Send every input of the stored layout back unchanged unless you mean to change it. get_custom_code_guide({ kind: \"layout\" }) has the full contract; an entry that breaks it is refused and nothing is saved.",
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "key": {
-                  "type": "string",
-                  "description": "Variable name, read in JSX as {key} and in sourceCss as {{key}}."
-                },
-                "value": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  ],
-                  "description": "Authored value. For a bound input (any `source` other than \"static\") this is only the fallback used when the binding resolves empty, so it can be omitted. For type \"object\" pass a JSON string."
+                  "description": "Required. Variable name, {key} in JSX and {{key}} in CSS.",
+                  "type": "string"
                 },
                 "type": {
-                  "type": "string",
-                  "enum": [
-                    "text",
-                    "textarea",
-                    "image",
-                    "video",
-                    "color",
-                    "object"
-                  ],
-                  "description": "Input type. \"text\" for short strings, \"textarea\" for paragraphs, \"image\"/\"video\" for asset URLs, \"color\" for a hex or a theme reference like \"rgb(var(--primary))\", \"object\" for JSON (the navigation tree and social links arrive as objects)."
+                  "description": "Required. One of text, textarea, image, video, color, object, group, persona.",
+                  "type": "string"
                 },
                 "source": {
-                  "type": "string",
-                  "enum": [
-                    "static",
-                    "navigation",
-                    "social-links",
-                    "logo",
-                    "business-name",
-                    "contact-info"
-                  ],
-                  "description": "Where the value comes from at render time. Omit (or \"static\") for an authored value. \"navigation\" gets the account menu tree, \"social-links\" the social accounts, \"logo\" the kind-appropriate logo URL, \"business-name\" the account name — all four baked at compile time. \"contact-info\" is substituted at render time and needs `bindingField`. The navigation and social-links inputs are seeded automatically on every save, so you only declare them to rename their key."
-                },
-                "bindingField": {
-                  "type": "string",
-                  "description": "For source \"contact-info\": which contact field to read (e.g. \"phone\", \"email\")."
-                },
-                "isArray": {
-                  "type": "boolean",
-                  "description": "True for list values (an image gallery, the navigation tree, social links)."
-                },
-                "labels": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "description": "Human-readable label per locale for the admin editor, e.g. { \"tr\": \"Başlık\" }."
+                  "description": "Where the value comes from: static, navigation, social-links, logo, business-name, contact-info. Omit for an authored value; \"contact-info\" also needs `bindingField` (e.g. \"phone\").",
+                  "type": "string"
                 }
               },
-              "required": [
-                "key",
-                "type"
-              ],
-              "additionalProperties": false
-            },
-            "description": "Typed inputs. Declare one for every user-facing string, colour and image: a layout has ONE source shared by every language, so text hardcoded in JSX is single-language forever."
+              "additionalProperties": {}
+            }
+          },
+          "localeValues": {
+            "description": "Every non-default language's values (locale → key → value). Omit to keep them.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "locale": {
+            "description": "Write only this language's `values`, with no code fields.",
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 16
+          },
+          "values": {
+            "description": "Key → value for unbound (no source or static) text, textarea, image, video, object, group and datetime inputs; replaces that language's values. Object: JSON string. Group: JSON of all rows as cells, [{\"title\":{\"value\":\"…\"}}], same row count.",
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
           },
           "name": {
+            "description": "Optional label for this version, shown in the admin version history.",
             "type": "string",
-            "maxLength": 255,
-            "description": "Optional label for this version, shown in the admin version history."
+            "maxLength": 255
+          },
+          "activate": {
+            "description": "true makes the new version live at once. Default false: it is saved as a draft that goes live when the owner runs Publish All, or when you call activate_layout_version with its id.",
+            "type": "boolean"
+          },
+          "expectedVersionId": {
+            "description": "Required whenever get_layout shows a version id; leave it out only when get_layout says the layout has no version yet. A draft write (the default) passes the draft's version id when there is one, a write with activate: true the active version id, a follow-up write the id its previous result printed.",
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
-          "kind",
-          "sourceJsx"
+          "kind"
         ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
       "annotations": {
+        "title": "Write Layout Custom Code",
         "readOnlyHint": false,
         "destructiveHint": true,
-        "openWorldHint": false
+        "openWorldHint": true
       }
     },
     {
       "name": "set_layout_mode",
       "title": "Set Layout Mode",
-      "description": "Switch a navbar or footer between the drag-and-drop grid and the compiled custom-code component. Nothing is deleted either way: the grid layout and the custom-code source both survive the switch, which makes this the one-call way back from a custom-code layout that renders badly. Switching to grid takes effect immediately with no compile.",
+      "description": "Switch a navbar or footer between the drag-and-drop grid and the compiled custom-code component. Nothing is deleted either way: the grid layout and the custom-code source both survive the switch, which makes this the one-call way back from a custom-code layout that renders badly. Switching to grid needs no compile. The switch is saved as a draft version unless activate is true, so to fall back from a broken live layout pass activate: true.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1559,19 +1572,59 @@
               "custom-code"
             ],
             "description": "\"grid\" renders the drag-and-drop layout built in the admin; \"custom-code\" renders the compiled component. Switching does not delete anything: the grid config and the custom-code source both survive, so this is the one-call way back from a custom-code layout that renders badly."
+          },
+          "activate": {
+            "description": "true makes the new version live at once. Default false: it is saved as a draft that goes live when the owner runs Publish All, or when you call activate_layout_version with its id.",
+            "type": "boolean"
           }
         },
         "required": [
           "kind",
           "mode"
         ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
       "annotations": {
+        "title": "Set Layout Mode",
         "readOnlyHint": false,
         "destructiveHint": true,
-        "openWorldHint": false
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "activate_layout_version",
+      "title": "Activate Layout Version",
+      "description": "Make a navbar/footer version live: an earlier one, or a draft a write saved. Get ids from list_layout_versions. A custom-code version whose latest compile did not succeed is refused, because activating it would leave the site with no rendered layout.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "navbar",
+              "footer"
+            ],
+            "description": "Which site-wide layout: the header (\"navbar\") or the \"footer\"."
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Version to make live. Get ids from list_layout_versions."
+          }
+        },
+        "required": [
+          "kind",
+          "versionId"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Activate Layout Version",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": true
       }
     }
   ]

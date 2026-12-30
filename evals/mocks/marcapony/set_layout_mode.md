@@ -1,1 +1,1 @@
-Layout {{input.kind}} set to mode {{input.mode}}.
+Mode switched to {{input.mode}}: saved as a draft version of the {{input.kind}} unless activate was true.

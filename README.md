@@ -4,7 +4,7 @@ Build and edit your [Marcapony](https://marcapony.com) website with your AI assi
 
 The plugin is a Marcapony connector (a remote MCP server) and two skills in the open [Agent Skills](https://agentskills.io) format. It installs as a plugin in Claude, and the connector and skills also work in other agents that support MCP and Agent Skills.
 
-Sections the assistant saves on your pages are drafts. Your live site keeps showing the last published version until you publish from the Marcapony dashboard; the assistant cannot publish your whole site. A custom navbar or footer is different: it goes live on every page as soon as it is saved, so the assistant asks you before it writes one. It can also put a single page live, publish a blog post, or schedule a page or post, but only when you ask it to. Deleting pages, products and orders, cancelling, and bulk status changes are left to you in the dashboard. Every change made through the connector is recorded in your account's activity log, and every custom code save is kept as a version you can go back to.
+What the assistant builds on your site is saved as a draft, a custom navbar or footer included. Your live site keeps showing the last published version until you publish from the Marcapony dashboard. The assistant can put a navbar, a footer or a single page live, publish a blog post, or schedule a page or post, but only when you ask it to. It can publish the whole site only if you allow that for the connection. Deleting pages, products and orders, cancelling, and bulk status changes are left to you in the dashboard. Every change made through the connector is recorded in your account's activity log, and every custom code save is kept as a version you can go back to.
 
 ## What is in this plugin
 
@@ -46,7 +46,14 @@ In Claude Code the skills can also be started directly: `/marcapony:custom-code`
 
 ## Connect your account
 
-The first time the assistant uses a Marcapony tool, it opens a sign-in window. Sign in to the Marcapony dashboard, check that the business shown is the one you want the assistant to work on, and select Connect. The connection reaches that business only. You can end it at any time from Account > API keys in the dashboard.
+The first time the assistant uses a Marcapony tool, it opens a sign-in window. Sign in to Marcapony, or create an account there, and a consent screen opens. On it you choose:
+
+- the business the assistant works on; the connection reaches that business only,
+- whether it can edit or only read, and, if you are an admin of the business, whether it may publish the whole site,
+- which optional tool sets you want: building apps and shared components, the AI Team, and click tracking and data feeds,
+- a name for the connection.
+
+The tool sets only decide which tools the assistant is offered. What it may do is decided by your role and the access you choose. The connection then appears under API keys in the dashboard, where you can change the publishing permission and the tool sets, or end it at any time. After changing the tool sets, refresh the tool list in your assistant or start a new chat.
 
 ## Try it
 
